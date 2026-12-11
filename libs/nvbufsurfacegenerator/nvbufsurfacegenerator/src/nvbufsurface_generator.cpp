@@ -86,6 +86,10 @@ void NvBufSurfaceGenerator::create_surface(GstBuffer *buffer_dest) {
     if (NvBufSurfaceCreate(&surface, batch_size, &create_params) != 0) {
         throw std::runtime_error("Failed to allocate independent surface");
     }
+    // The surface carries the frame the caller draws. nvbufsurface.h starts a
+    // created surface with numFilled 0, and downstream DeepStream elements
+    // read numFilled as the frame count, so report the batch as filled.
+    surface->numFilled = batch_size;
     gst_buffer_remove_all_memory(buffer_dest);
     GstMemory *memory = gst_memory_new_wrapped(
         static_cast<GstMemoryFlags>(0), surface, sizeof(NvBufSurface), 0, sizeof(NvBufSurface), surface,
